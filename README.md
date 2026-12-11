@@ -14,14 +14,14 @@ Das Paket fordert keine API-Berechtigungen an und schickt keine Daten an andere 
 
 ## Automatische Bilderkennung
 
-Nach dem Fotografieren füllt die Seite Bezeichnung, Kategorie und Farbe selbst aus. Das sind Vorschläge, die man vor dem Speichern prüft. In einem Test mit 75 Fotos war der Gegenstand 69-mal richtig, eine genannte Farbe in etwa 8 von 10 Fällen.
+Nach dem Fotografieren füllt die Seite Bezeichnung, Kategorie und Farbe selbst aus. Das sind Vorschläge, die man vor dem Speichern prüft. Sie kennt 93 typische Fundsachen. In einem Test mit 1.310 Fotos, die beim Lernen nicht dabei waren, war der Gegenstand in 91 % der Fälle richtig und in 98 % unter den drei Vorschlägen. Auch kleine Gegenstände auf einem Tisch oder gedrehte Fotos klappen meist. Eine genannte Farbe stimmte in gut 9 von 10 Fällen. Auf dunklen oder vollen Fotos ist die Trefferquote niedriger.
 
 - Die Erkennung läuft im Browser auf dem Gerät. Das Foto geht an keinen KI-Dienst, es gibt keine Kosten und keinen API-Schlüssel.
-- Das Modell (rund 23 MB) liegt im Paket und wird beim ersten Öffnen von "Fund eintragen" geladen, am besten im WLAN. Besucher, die nur schauen, laden es nicht.
-- Gerechnet wird in reinem JavaScript, ohne WebAssembly und ohne eval. Für die Content Security Policy von SharePoint sollte nichts freizugeben sein.
+- Das Modell (rund 60 MB) liegt im Paket und wird beim ersten Öffnen von "Fund eintragen" geladen, am besten im WLAN. Danach liegt es im Zwischenspeicher des Browsers. Besucher, die nur schauen, laden es nicht.
+- Ein kleiner WebAssembly-Teil macht das Rechnen schneller. Sperrt die Content Security Policy von SharePoint ihn, rechnet die Seite in reinem JavaScript weiter: gleiches Ergebnis, spürbar langsamer (am PC etwa 10 statt gut 1 Sekunde pro Foto). In der Browserkonsole kann dann eine CSP-Meldung stehen. Freizugeben ist nichts.
 - Klappt das Laden nicht, füllt man das Formular von Hand aus.
 
-Modell: TinyCLIP-ViT-40M-32-Text-19M-LAION400M, Copyright (c) Microsoft Corporation, MIT-Lizenz (siehe LIZENZ-TinyCLIP.txt).
+Modell: SigLIP 2 base patch16-256, Copyright Google, Apache-Lizenz 2.0 (siehe LIZENZ-SigLIP2.txt), verkleinert und um zwei selbst gelernte Schichten ergänzt. Gelernt wurde mit den offenen Fotosammlungen Open Images, Visual Genome, LVIS/COCO und Openverse. Die Fotos selbst sind nicht enthalten.
 
 ## Rechte
 
@@ -46,7 +46,7 @@ Schülerdaten werden nicht gespeichert. SharePoint merkt sich wie bei jeder List
     npm install
     npm run build    baut sharepoint/solution/avh-lost-found.sppkg
 
-Die Dinge, die erkannt werden, stehen in `ki-bauen/woerter.mjs`. Wie man sie ändert, steht oben in `ki-bauen/bauen.mjs`.
+Die Dinge, die erkannt werden, stehen in `ki-bauen/woerter.mjs`, das Gelernte dazu in `ki-bauen/gelernt.json`. `ki-bauen/bauen.mjs` packt daraus die Dateien für die Seite.
 
 Für ein Update die Versionsnummer in `package.json` und `config/package-solution.json` (zweimal) erhöhen. Die Abholzeiten stehen in `src/webparts/fundbuero/app/seiten.jsx`.
 

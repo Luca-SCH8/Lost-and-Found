@@ -1,5 +1,6 @@
 // Erkennt auf dem Gerät, was auf einem Foto zu sehen ist. Das Foto wird dafür nirgendwohin geschickt.
-import { bildVektor } from './netz'
+import { bildVektor, SEITE } from './netz'
+import { farbMerkmal } from './farben'
 import { BYTES, DINGE, FARBNAMEN, NETZ, PLAN, TEILE } from './plan'
 
 const ADJEKTIV = { Lila: 'lilafarben', Orange: 'orangefarben', Beige: 'beigefarben', Silber: 'silbern', Gold: 'golden' }
@@ -20,50 +21,57 @@ export function vorbereiten() {
 async function laden() {
   const alles = new Uint8Array(BYTES)
   let ab = 0
-  for (const teil of TEILE) { // nacheinander, das spart Arbeitsspeicher
-    const roh = atob((await teil()).default)
+  const geladen = []
+  const starte = (nr) => { if (nr < TEILE.length) { geladen[nr] = TEILE[nr](); geladen[nr].catch(() => { /* wird unten gemeldet */ }) } }
+  for (let nr = 0; nr < 3; nr++) starte(nr) // immer drei Teile gleichzeitig laden, der Reihe nach auspacken
+  for (let nr = 0; nr < TEILE.length; nr++) {
+    const roh = atob((await geladen[nr]).default)
+    geladen[nr] = null
+    starte(nr + 3)
     for (let i = 0; i < roh.length; i++) alles[ab + i] = roh.charCodeAt(i)
     ab += roh.length
   }
   if (ab !== BYTES) throw Error('Modell unvollständig')
   const als = (Art, [o, n]) => new Art(alles.buffer, o, n)
   const netz = {}
-  for (const [k, p] of Object.entries(PLAN)) netz[k] = p.q ? { q: als(Uint8Array, p.q), s: als(Int16Array, p.s), f: p.f } : p.m ? { w: als(Int8Array, p.w), m: als(Float32Array, p.m) } : als(Float32Array, p.w)
+  const gepackt = (p) => ({ q: als(Uint8Array, p.q), s: als(Int16Array, p.s), f: p.f, fein: p.fein && gepackt(p.fein) })
+  for (const [k, p] of Object.entries(PLAN)) netz[k] = p.q ? gepackt(p) : als(Float32Array, p.w)
   return netz
 }
 
+// Das ganze Foto auf ein kleines Quadrat bringen. In Schritten verkleinern, sonst werden feine Muster zu Rauschen
 async function bildpunkte(blob) {
-  const bild = await createImageBitmap(blob), k = Math.min(bild.width, bild.height)
-  // In zwei Schritten verkleinern, sonst werden feine Muster zu Rauschen
-  let von = bild, x = (bild.width - k) / 2, y = (bild.height - k) / 2, s = k
-  for (const z of k > 448 ? [448, 224] : [224]) {
+  const bild = await createImageBitmap(blob)
+  let von = bild, b = bild.width, h = bild.height, fertig = false
+  while (!fertig) {
     const c = document.createElement('canvas')
-    c.width = c.height = z
+    c.width = b > 2 * SEITE ? Math.ceil(b / 2) : SEITE
+    c.height = h > 2 * SEITE ? Math.ceil(h / 2) : SEITE
     const g = c.getContext('2d', { willReadFrequently: true })
     g.imageSmoothingQuality = 'high'
-    g.drawImage(von, x, y, s, s, 0, 0, z, z)
-    von = c; x = 0; y = 0; s = z
+    g.drawImage(von, 0, 0, b, h, 0, 0, c.width, c.height)
+    fertig = c.width === SEITE && c.height === SEITE
+    von = c; b = c.width; h = c.height
   }
   bild.close?.()
-  return von.getContext('2d').getImageData(0, 0, 224, 224).data
+  return von.getContext('2d').getImageData(0, 0, SEITE, SEITE).data
 }
 
-const FARBE_AB = 0.35 // darunter lieber keine Farbe nennen
-function rangliste(bild, worte, ab, n) {
-  const punkte = Array.from({ length: n }, (_, i) => {
+const FARBE_AB = 0.2 // darunter lieber keine Farbe nennen
+// Vergleicht die Merkmale des Fotos mit jeder gelernten Zeile, das Wahrscheinlichste zuerst
+function rangliste(merkmale, gewichte) {
+  const n = merkmale.length, punkte = Array.from({ length: gewichte.length / n }, (_, i) => {
     let s = 0
-    for (let k = 0, o = (ab + i) * 512; k < 512; k++) s += bild[k] * worte.w[o + k]
-    return s * worte.m[ab + i] * 100
+    for (let k = 0; k < n; k++) s += merkmale[k] * gewichte[i * n + k]
+    return s * 60
   })
   const max = Math.max(...punkte), e = punkte.map((p) => Math.exp(p - max)), summe = e.reduce((a, b) => a + b)
   return e.map((x, i) => [i, x / summe]).sort((a, b) => b[1] - a[1])
 }
 // Ergebnis: die drei wahrscheinlichsten Dinge, das beste zuerst
 export async function erkennen(blob) {
-  const netz = await vorbereiten()
-  const v = await bildVektor(await bildpunkte(blob), (k) => netz[k], NETZ)
-  return rangliste(v, netz.worte, 0, DINGE.length).slice(0, 3).map(([i, anteil]) => {
-    const [f, sicher] = rangliste(v, netz.worte, DINGE.length + i * FARBNAMEN.length, FARBNAMEN.length)[0]
-    return { name: DINGE[i][0], category: DINGE[i][2], color: sicher >= FARBE_AB ? FARBNAMEN[f] : '', anteil, farbeBeste: FARBNAMEN[f], farbeAnteil: sicher }
-  })
+  const netz = await vorbereiten(), punkte = await bildpunkte(blob)
+  const v = await bildVektor(punkte, (k) => netz[k], NETZ)
+  const [f, sicher] = rangliste([...v, ...farbMerkmal(punkte, SEITE)], netz.farben)[0]
+  return rangliste(v, netz.dinge).slice(0, 3).map(([i, anteil]) => ({ name: DINGE[i][0], category: DINGE[i][2], color: sicher >= FARBE_AB ? FARBNAMEN[f] : '', anteil, farbeBeste: FARBNAMEN[f], farbeAnteil: sicher }))
 }

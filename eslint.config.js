@@ -17,7 +17,7 @@ module.exports = [
   {
     files: ['src/**/*.js', 'src/**/*.jsx'],
     languageOptions: { parser: tsParser, ecmaVersion: 2022, sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true }, tsconfigRootDir: __dirname, project: './tsconfig.json' },
-      globals: Object.fromEntries(['window', 'document', 'URL', 'Event', 'FontFace', 'atob', 'createImageBitmap', 'setTimeout'].map((g) => [g, 'readonly'])) },
+      globals: Object.fromEntries(['window', 'document', 'URL', 'Event', 'FontFace', 'atob', 'WebAssembly', 'createImageBitmap', 'setTimeout'].map((g) => [g, 'readonly'])) },
     plugins: { 'react-hooks': reactHooks },
     rules: { 'no-undef': 'error', 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'warn' }
   }

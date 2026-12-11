@@ -1,52 +1,52 @@
-// Packt das Modell TinyCLIP-ViT-40M-32 (Microsoft, MIT) und die Wörter aus woerter.mjs in Dateien für das Webpart.
-// Nur nötig, wenn sich woerter.mjs ändert. Vorher in diesem Ordner:
-//   npm install
-//   config.json, model.safetensors und tokenizer.json von huggingface.co/wkcn/TinyCLIP-ViT-40M-32-Text-19M-LAION400M nach ./modell laden
+// Packt das Modell SigLIP 2 (Google, Apache 2.0), das Gelernte und die Wörter in Dateien für das Webpart.
+// Nur nötig, wenn sich daran etwas ändert. In diesem Ordner:
+//   npm install && node bauen.mjs [Ordner der Demo]
+// Beim ersten Mal wird der Bildteil des Modells (372 MB) von huggingface.co nach ./modell geladen.
 import fs from 'node:fs'
-import { lade } from './modell.mjs'
+import { packe, packeFein, EMPFINDLICH } from './packen.mjs'
 import { DINGE, FARBEN } from './woerter.mjs'
-import { laenge1 } from '../src/webparts/fundbuero/app/ki/netz.js'
 
-const ZIEL = '../src/webparts/fundbuero/app/ki/', G = 32, TEIL = 3_750_000
-const M = lade(process.argv[2] ?? 'modell'), stuecke = [], plan = {}
+const ZIEL = '../src/webparts/fundbuero/app/ki/', DEMO = process.argv[2], TEIL = 3_750_000, QUELLE = 'https://huggingface.co/google/siglip2-base-patch16-256/resolve/main/model.safetensors'
+if (!fs.existsSync('modell/vision.json')) {
+  const hole = async (a, b) => { const r = await fetch(QUELLE, { headers: { Range: `bytes=${a}-${b}` } }); if (r.status !== 206) throw Error('Modell nicht erreichbar: ' + r.status); return Buffer.from(await r.arrayBuffer()) }
+  const n = Number((await hole(0, 7)).readBigUInt64LE()), v = Object.entries(JSON.parse((await hole(8, 7 + n)).toString())).filter(([k]) => k.startsWith('vision_model'))
+  const a = Math.min(...v.map(([, x]) => x.data_offsets[0])), b = Math.max(...v.map(([, x]) => x.data_offsets[1])), teile = []
+  for (let i = a; i < b; i += 5e7) teile.push(await hole(8 + n + i, 7 + n + Math.min(b, i + 5e7)))
+  fs.mkdirSync('modell', { recursive: true }); fs.writeFileSync('modell/vision.bin', Buffer.concat(teile))
+  fs.writeFileSync('modell/vision.json', JSON.stringify(Object.fromEntries(v.map(([k, x]) => [k, { shape: x.shape, ab: x.data_offsets[0] - a, bis: x.data_offsets[1] - a }]))))
+}
+// gelernt.json: zwei kleine Schichten für Dinge und Farben und Grundwerte, die den Rundungsfehler beim Packen ausgleichen.
+// Gelernt mit offenen Fotosammlungen: Open Images, Visual Genome, LVIS/COCO und Openverse.
+const gelernt = JSON.parse(fs.readFileSync('gelernt.json')), zahlen = (t) => new Float32Array(new Uint8Array(Buffer.from(t, 'base64')).buffer)
+const H = JSON.parse(fs.readFileSync('modell/vision.json')), B = new Uint8Array(fs.readFileSync('modell/vision.bin')).buffer, stuecke = [], plan = {}
 let ende = 0
 const dazu = (feld) => { while (ende % 4) { stuecke.push(Buffer.alloc(1)); ende++ } const ab = ende, b = Buffer.from(feld.buffer, feld.byteOffset, feld.byteLength); stuecke.push(b); ende += b.length; return [ab, feld.length] }
-
-for (const [k, { shape }] of Object.entries(M.h)) {
-  if (!/^vision_model|^visual_projection/.test(k) || /position_ids/.test(k)) continue
-  const w = M.g(k)
-  if (shape.length < 2 || /position_embedding/.test(k)) { plan[k] = { w: dazu(w) }; continue }
-  const n = w.length / G, masse = new Float64Array(n), q = new Uint8Array(w.length / 2), s = new Int16Array(n)
-  for (let g = 0; g < n; g++) { let m = 0; for (let i = g * G; i < (g + 1) * G; i++) if (Math.abs(w[i]) > Math.abs(m)) m = w[i]; masse[g] = -m / 8 }
-  const f = masse.reduce((a, b) => Math.max(a, Math.abs(b)), 0) / 32767
-  for (let g = 0; g < n; g++) {
-    s[g] = Math.round(masse[g] / f)
-    for (let i = g * G; i < (g + 1) * G; i++) { const z = s[g] ? Math.max(-8, Math.min(7, Math.round(w[i] / (s[g] * f)))) + 8 : 8; q[i >> 1] |= z << (i % 2 * 4) }
-  }
-  plan[k] = { q: dazu(q), s: dazu(s), f }
+const eintrag = (p) => ({ q: dazu(p.q), s: dazu(p.s), f: p.f, ...(p.fein && { fein: eintrag(p.fein) }) })
+for (const [name, h] of Object.entries(H)) {
+  const k = name.replace('vision_model.', ''), w = new Float32Array(B, h.ab, (h.bis - h.ab) / 4)
+  if (h.shape.length < 2 || /position|probe/.test(k)) plan[k] = { w: dazu(gelernt.bias[k] ? zahlen(gelernt.bias[k]) : w) }
+  else plan[k] = eintrag(EMPFINDLICH.test(k) ? packeFein(w) : packe(w))
 }
-// Textvektoren mit 8 Bit: erst alle Dinge, dann je Ding alle Farben
-const achtBit = (v) => { const m = v.reduce((a, x) => Math.max(a, Math.abs(x)), 0); return [Int8Array.from(v, (x) => Math.round(x / m * 127)), m / 127] }
-const vektoren = [], masse = []
-const merke = (v) => { const [a, m] = achtBit(v); vektoren.push(...a); masse.push(m) }
-for (const [, , , p] of DINGE) {
-  const summe = new Float32Array(512)
-  for (const q of p) for (const s of [`a photo of a ${q}`, `a ${q} lying on a table`]) (await M.text(s)).forEach((x, i) => { summe[i] += x })
-  merke(laenge1(summe))
-}
-for (const [, , , p] of DINGE) for (const e of Object.values(FARBEN)) merke(await M.text(`a photo of a ${e} ${p[0]}`))
-plan.worte = { w: dazu(Int8Array.from(vektoren)), m: dazu(Float32Array.from(masse)) }
+plan.dinge = { w: dazu(zahlen(gelernt.dinge)) }
+plan.farben = { w: dazu(zahlen(gelernt.farben)) }
 
-const alles = Buffer.concat(stuecke), teile = Math.ceil(alles.length / TEIL)
-for (let t = 0; t < teile; t++) fs.writeFileSync(`${ZIEL}teil${t + 1}.js`, `export default '${alles.subarray(t * TEIL, (t + 1) * TEIL).toString('base64')}'\n`)
-fs.writeFileSync(`${ZIEL}plan.js`, `// Erzeugt von ki-bauen/bauen.mjs, nicht von Hand ändern.
-// Modell: TinyCLIP-ViT-40M-32-Text-19M-LAION400M, Copyright (c) Microsoft Corporation, MIT-Lizenz (ki-bauen/LIZENZ-TinyCLIP.txt)
+const alles = Buffer.concat(stuecke), teile = Math.ceil(alles.length / TEIL), text = (t) => alles.subarray(t * TEIL, (t + 1) * TEIL).toString('base64')
+const kopf = `// Erzeugt von ki-bauen/bauen.mjs (Zweig sharepoint), nicht von Hand ändern.
+// Modell: SigLIP 2 base patch16-256, Copyright Google, Apache-Lizenz 2.0, verkleinert und um zwei gelernte Schichten ergänzt
 export const BYTES = ${alles.length}
-export const NETZ = ${JSON.stringify(M.V)}
+export const NETZ = { D: 768, K: 12, n: 12, P: 16 }
 export const DINGE = ${JSON.stringify(DINGE.map((d) => d.slice(0, 3)))}
 export const FARBNAMEN = ${JSON.stringify(Object.keys(FARBEN))}
 export const PLAN = ${JSON.stringify(plan)}
-export const TEILE = [${Array.from({ length: teile }, (_, t) => `\n  () => import(/* webpackChunkName: 'ki-${t + 1}' */ './teil${t + 1}'),`).join('')}
-]
-`)
+`
+const leeren = (o) => { for (const f of fs.readdirSync(o)) if (/^teil\d+\.js$/.test(f)) fs.unlinkSync(o + f) }
+leeren(ZIEL)
+for (let t = 0; t < teile; t++) fs.writeFileSync(`${ZIEL}teil${t + 1}.js`, `export default '${text(t)}'\n`)
+fs.writeFileSync(`${ZIEL}plan.js`, `${kopf}export const TEILE = [${Array.from({ length: teile }, (_, t) => `\n  () => import(/* webpackChunkName: 'ki-${t + 1}' */ './teil${t + 1}'),`).join('')}\n]\n`)
+if (DEMO) {
+  leeren(DEMO + '/public/ki/')
+  for (let t = 0; t < teile; t++) fs.writeFileSync(`${DEMO}/public/ki/teil${t + 1}.js`, `window.avhKi('${text(t)}')\n`)
+  fs.writeFileSync(`${DEMO}/src/ki/plan.js`, `${kopf}export const TEILE = ${teile}\n`)
+  for (const f of ['netz', 'farben', 'turbo']) fs.writeFileSync(`${DEMO}/src/ki/${f}.js`, fs.readFileSync(`${ZIEL}${f}.js`, 'utf8').replace(/from '(\.\/\w+)'/g, "from '$1.js'"))
+}
 console.log(teile, 'Teile,', (alles.length / 1e6).toFixed(1), 'MB')

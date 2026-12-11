@@ -1,8 +1,7 @@
 {
   "type": "module",
-  "dependencies": {
-    "@huggingface/transformers": "^4.3.2",
-    "sharp": "^0.35.6"
-  },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "wabt": "^1.0.39"
+  }
 }
