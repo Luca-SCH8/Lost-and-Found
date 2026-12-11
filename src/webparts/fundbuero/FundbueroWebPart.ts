@@ -14,11 +14,11 @@ export default class FundbueroWebPart extends BaseClientSideWebPart<Record<strin
     const behaelter: HTMLDivElement = document.createElement('div');
     this.domElement.replaceChildren(behaelter);
 
-    const { web, user } = this.context.pageContext;
+    const { web } = this.context.pageContext;
     const basis: string = web.absoluteUrl.replace(/\/$/, '');
     const http: SPHttpClient = this.context.spHttpClient;
     this._aufraeumen = starteApp(behaelter, {
-      name: user.displayName,
+      basis,
       darfEinrichten: web.permissions.hasPermission(SPPermission.managePermissions),
       holen: (pfad: string, optionen: ISPHttpClientOptions & { method: string }): Promise<SPHttpClientResponse> => {
         const url: string = /^https:/.test(pfad) ? pfad : `${basis}/${pfad}`;

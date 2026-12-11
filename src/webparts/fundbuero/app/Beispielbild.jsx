@@ -22,7 +22,7 @@ export default function Beispielbild({ item, klein }) {
   return (
     <>
       <img src={BEISPIEL[motiv]} alt={`Beispielbild, nicht der echte Gegenstand: ${item.title}`} loading="lazy" />
-      {!klein && <span className="beispiel"><i style={{ background: FARBWERT[item.color] }} />Beispielbild, Farbe: {item.color}</span>}
+      {!klein && <span className="beispiel">{item.color && <i style={{ background: FARBWERT[item.color] }} />}Beispielbild{item.color && `, Farbe: ${item.color}`}</span>}
     </>
   )
 }

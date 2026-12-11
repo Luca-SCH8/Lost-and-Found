@@ -86,7 +86,7 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 
 /* Startseite */
 .buehne-bild { width: 100%; height: clamp(200px, 25cqw, 360px); object-fit: cover; object-position: 50% 34%; }
-.schnell { display: grid; grid-template-columns: repeat(3, 1fr); }
+.schnell { display: grid; grid-template-columns: repeat(2, 1fr); }
 .schnell a { padding: 44px 32px 24px; color: var(--dunkel); font-size: 14px; text-decoration: none; }
 .schnell strong { display: block; margin-bottom: 4px; font-size: 18px; }
 .schnell a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
@@ -103,7 +103,7 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 .fach { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: var(--flaeche); }
 .fach img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .karte .fach { aspect-ratio: 8 / 5; }
-.detail .fach, .nummer-da .fach { aspect-ratio: auto; }
+.detail .fach, .nummer-da .fach { aspect-ratio: auto; min-height: 120px; }
 .detail .fach img { height: auto; max-height: 640px; }
 .fach-klein { width: 56px; flex: none; }
 .beispiel { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px; color: var(--tinte); font-size: 13px; background: #fff; }
@@ -144,7 +144,15 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 .fakten dd { color: var(--tinte); font-weight: 600; }
 .abholung > p { margin: 8px 0 24px; font-size: 16px; }
 
+.abholen { padding: 20px; color: var(--tinte); background: var(--mint); }
+.abholen p { margin-top: 4px; }
+
 /* Formulare */
+.schnellform { display: grid; gap: 24px; max-width: 640px; margin: auto; }
+.fotoknopf { width: 100%; min-height: 120px; font-size: 20px; }
+.schnellform .foto img { width: 100%; max-height: 420px; object-fit: contain; background: var(--flaeche); }
+.schnellform summary { min-height: 44px; padding: 8px 0; color: var(--tief); font-weight: 600; cursor: pointer; }
+.schnellform details .raster { margin-top: 12px; }
 .raster { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
 .breit { grid-column: 1 / -1; }
 .feld { display: flex; flex-direction: column; gap: 4px; }

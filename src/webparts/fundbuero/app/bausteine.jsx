@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { STATUS, ANFRAGE_STATUS } from './kern'
+import { STATUS } from './kern'
 import { abonnieren, auffrischen, stand } from './speicher'
 import Beispielbild from './Beispielbild'
 
@@ -19,7 +19,7 @@ export function useAktion() {
   return { laeuft, fehler, los }
 }
 
-// Seiten stehen als einfacher Anker in der Adresse: #verlust, #fund-3, #verwaltung-statistik
+// Seiten stehen als einfacher Anker in der Adresse: #fund-3, #eintragen, #verwaltung
 const lies = () => window.location.hash.slice(1) || 'fundstuecke'
 // In SharePoint scrollt nicht das Fenster, sondern ein Bereich der Seite
 let anfang = null
@@ -64,7 +64,6 @@ export const Fach = ({ item, klein, children }) => (
   </div>
 )
 export const Status = ({ status }) => <span className={`status s-${status}`}>{STATUS[status]}</span>
-export const AnfrageStatus = ({ status }) => <span className={`status s-${status}`}>{ANFRAGE_STATUS[status]}</span>
 
 export const Feld = ({ label, hinweis, breit, children }) => (
   <label className={`feld ${breit ? 'breit' : ''}`}>
