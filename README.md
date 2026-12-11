@@ -17,6 +17,13 @@ Zum Ansehen reicht ein Doppelklick auf `index.html`. Nach Änderungen am Code vo
 - `src/verwaltung.jsx`: Bereich des Sekretariats
 - `src/stil.css`: gesamtes Aussehen, nach der Gestaltung von avh-gymnasium.de
 
+## Automatische Bilderkennung
+
+Wer ein Fundstück einträgt und ein Foto macht, bekommt Bezeichnung, Kategorie und Farbe vorgeschlagen. Die Erkennung läuft im Browser auf dem Gerät, das Foto wird nicht verschickt. Beim ersten Mal werden rund 23 MB geladen. In einem Test mit 75 Fotos war der Gegenstand 69-mal richtig.
+
+- `src/ki`: Erkennung in reinem JavaScript
+- `public/ki`: das Modell TinyCLIP-ViT-40M-32-Text-19M-LAION400M, Copyright (c) Microsoft Corporation, MIT-Lizenz
+
 ## Vor einem echten Einsatz
 
 - Die Daten liegen nur im Browser (localStorage), auch die geheimen Merkmale. Dafür braucht es einen Server mit Anmeldung und Rechteprüfung.

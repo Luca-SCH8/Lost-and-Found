@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { KATEGORIEN, FARBEN, ORTE, LAGERORTE, GEWICHT, abholungBeantragen, datum, finde, fundAnlegen, heute, istAktiv, normal, seit, sortiert, tageHer, verlustMelden } from './daten.js'
 import { Abschnitt, Auswahl, Fach, Feld, Icon, Kopf, Leer, Meldung, Status, Zettel, useDaten, useRolle } from './bausteine.jsx'
+import { bezeichnung, erkennen, vorbereiten } from './ki/erkennen.js'
 
 const OHNE_FILTER = { suche: '', kategorie: '', farbe: '', ort: '', tage: '' }
 let letzterFilter = OHNE_FILTER // bleibt erhalten, wenn man aus der Detailansicht zurückkommt
@@ -210,7 +211,7 @@ function FotoFeld({ wert, onChange }) {
   const laden = async (datei) => {
     if (!datei) return
     setZustand('Bild wird verkleinert')
-    try { onChange(await verkleinern(datei)); setZustand('') } catch { setZustand('Dieses Bild lässt sich nicht lesen. Nimm ein JPG oder PNG.') }
+    try { onChange(await verkleinern(datei), datei); setZustand('') } catch { setZustand('Dieses Bild lässt sich nicht lesen. Nimm ein JPG oder PNG.') }
   }
   if (wert) return <div className="foto"><img src={wert} alt="Vorschau des Fotos" /><button type="button" className="knopf" onClick={() => onChange(null)}>Foto entfernen</button></div>
   return (
@@ -222,11 +223,51 @@ function FotoFeld({ wert, onChange }) {
   )
 }
 
+// Füllt Bezeichnung, Kategorie und Farbe nach dem Foto aus. Was jemand selbst eingetragen hat, bleibt unangetastet.
+function useErkennung(d, setD) {
+  const [ki, setKi] = useState({ zustand: 'aus', liste: [], wahl: 0 })
+  const selbst = useRef(new Set(['title', 'category', 'color'].filter((k) => d[k])))
+  const lauf = useRef(0)
+  const fuelle = (neu) => setD((alt) => ({ ...alt, ...Object.fromEntries(Object.entries(neu).filter(([k]) => !selbst.current.has(k))) }))
+  useEffect(() => {
+    vorbereiten().catch(() => { /* wird beim Foto noch einmal versucht */ })
+    return () => { lauf.current = -1 }
+  }, [])
+  const foto = async (datei) => {
+    const nr = ++lauf.current
+    fuelle({ title: '', category: '', color: '' })
+    if (!datei) { setKi({ zustand: 'aus', liste: [], wahl: 0 }); return }
+    setKi({ zustand: 'laeuft', liste: [], wahl: 0 })
+    try {
+      const liste = await erkennen(datei)
+      if (nr !== lauf.current) return
+      setKi({ zustand: 'fertig', liste, wahl: 0 })
+      fuelle({ title: bezeichnung(liste[0].name, liste[0].color), category: liste[0].category, color: liste[0].color })
+    } catch {
+      if (nr === lauf.current) setKi({ zustand: 'fehler', liste: [], wahl: 0 })
+    }
+  }
+  // Antippen eines anderen Vorschlags ist eine bewusste Wahl und ersetzt Bezeichnung und Kategorie
+  const waehle = (i) => {
+    const v = ki.liste[i], color = selbst.current.has('color') ? d.color : v.color
+    selbst.current.delete('title'); selbst.current.delete('category')
+    setKi({ ...ki, wahl: i })
+    setD((alt) => ({ ...alt, title: bezeichnung(v.name, color), category: v.category, color }))
+  }
+  const getippt = (k, wert) => {
+    selbst.current.add(k)
+    // Wird die Farbe verbessert, passt sich die automatische Bezeichnung an
+    if (k === 'color' && ki.zustand === 'fertig') fuelle({ title: bezeichnung(ki.liste[ki.wahl].name, wert) })
+  }
+  return { ki, foto, waehle, getippt }
+}
+
 export function FundFormular({ start, geheimStart = '', knopf, onSpeichern, onAbbruch }) {
   const [d, setD] = useState({ title: '', category: '', color: '', brand: '', foundLocation: '', foundDate: heute(), storageLocation: LAGERORTE[0], description: '', photo: null, ...start })
   const [geheim, setGeheim] = useState(geheimStart)
   const [fehler, setFehler] = useState('')
-  const feld = (k) => ({ value: d[k], onChange: (e) => setD({ ...d, [k]: e.target.value }) })
+  const { ki, foto, waehle, getippt } = useErkennung(d, setD)
+  const feld = (k) => ({ value: d[k], onChange: (e) => { const wert = e.target.value; setD((alt) => ({ ...alt, [k]: wert })); getippt(k, wert) } })
   const senden = (e) => {
     e.preventDefault()
     try { onSpeichern(d, geheim) } catch (x) { setFehler(x.message) }
@@ -234,7 +275,15 @@ export function FundFormular({ start, geheimStart = '', knopf, onSpeichern, onAb
   return (
     <form onSubmit={senden}>
       <Abschnitt titel="Gegenstand" farbe="mint"><div className="raster">
-        <div className="feld breit"><span className="feld-label">Foto</span><FotoFeld wert={d.photo} onChange={(photo) => setD((alt) => ({ ...alt, photo }))} /></div>
+        <div className="feld breit"><span className="feld-label">Foto</span><FotoFeld wert={d.photo} onChange={(photo, datei) => { setD((alt) => ({ ...alt, photo })); foto(datei) }} /></div>
+        {ki.zustand !== 'aus' && <div className="breit">
+      {ki.zustand === 'laeuft' && <Meldung icon="suche">Das Foto wird erkannt. Beim ersten Mal kann das etwas dauern, du kannst auch schon selbst schreiben.</Meldung>}
+      {ki.zustand === 'fehler' && <Meldung>Die automatische Erkennung klappt gerade nicht. Bitte selbst ausfüllen.</Meldung>}
+      {ki.zustand === 'fertig' && <Meldung art="gut" icon="haken">
+        <strong>Automatisch ausgefüllt, bitte kurz prüfen.</strong> Passt es nicht, tippe das Richtige an:
+        <div className="vorschlaege">{ki.liste.map((v, i) => <button type="button" key={v.name} className="knopf" aria-pressed={ki.wahl === i} onClick={() => waehle(i)}>{v.name}</button>)}</div>
+      </Meldung>}
+        </div>}
         <Feld breit label="Bezeichnung"><input id="f-titel" required placeholder="Schwarzer Hoodie" {...feld('title')} /></Feld>
         <Feld label="Kategorie"><Auswahl id="f-kat" required werte={KATEGORIEN} {...feld('category')} /></Feld>
         <Feld label="Farbe"><Auswahl id="f-farbe" required werte={FARBEN} {...feld('color')} /></Feld>

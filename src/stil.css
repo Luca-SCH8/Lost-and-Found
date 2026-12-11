@@ -153,6 +153,9 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 .foto { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .foto img { width: 200px; }
 .foto .knopf { position: relative; }
+.vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vorschlaege [aria-pressed=true] { color: #fff; background: var(--tief); }
+.breit > .meldung { margin: 0; }
 .geheim { background: #fcf1cf; }
 .meldung { display: flex; gap: 12px; margin: 16px 0; padding: 16px; color: var(--tinte); background: var(--flaeche); border: 1px solid var(--petrol); }
 .m-gut { background: #e2efe8; }
