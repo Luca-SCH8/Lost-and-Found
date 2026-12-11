@@ -151,6 +151,9 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 .schnellform { display: grid; gap: 24px; max-width: 640px; margin: auto; }
 .fotoknopf { width: 100%; min-height: 120px; font-size: 20px; }
 .schnellform .foto img { width: 100%; max-height: 420px; object-fit: contain; background: var(--flaeche); }
+.vorschlaege { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vorschlaege [aria-pressed=true] { color: #fff; background: var(--tief); }
+.schnellform .meldung { margin: 0; }
 .schnellform summary { min-height: 44px; padding: 8px 0; color: var(--tief); font-weight: 600; cursor: pointer; }
 .schnellform details .raster { margin-top: 12px; }
 .raster { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }

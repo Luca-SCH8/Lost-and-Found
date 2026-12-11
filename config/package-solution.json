@@ -3,7 +3,7 @@
   "solution": {
     "name": "AvH Lost & Found",
     "id": "1debe417-a059-45f7-90f7-3a02b71f6b0a",
-    "version": "2.0.0.0",
+    "version": "2.1.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": false,
     "developer": {
@@ -29,7 +29,7 @@
         "title": "AvH Lost & Found",
         "description": "Stellt das Webpart Fundbüro bereit",
         "id": "54f15e1d-5e35-4876-b7af-baa0b6968916",
-        "version": "2.0.0.0"
+        "version": "2.1.0.0"
       }
     ]
   },
