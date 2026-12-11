@@ -19,10 +19,10 @@ Zum Ansehen reicht ein Doppelklick auf `index.html`. Nach Änderungen am Code vo
 
 ## Automatische Bilderkennung
 
-Wer ein Fundstück einträgt und ein Foto macht, bekommt Bezeichnung, Kategorie und Farbe vorgeschlagen. Die Erkennung läuft im Browser auf dem Gerät, das Foto wird nicht verschickt. Beim ersten Mal werden rund 23 MB geladen. In einem Test mit 75 Fotos war der Gegenstand 69-mal richtig.
+Wer ein Fundstück einträgt und ein Foto macht, bekommt Bezeichnung, Kategorie und Farbe vorgeschlagen. Die Erkennung läuft im Browser auf dem Gerät, das Foto wird nicht verschickt. Beim ersten Mal werden rund 60 MB geladen. In einem Test mit 1.310 unbekannten Fotos war der Gegenstand in 91 % der Fälle richtig, bei kleinen Gegenständen im Bild in 88 %.
 
-- `src/ki`: Erkennung in reinem JavaScript
-- `public/ki`: das Modell TinyCLIP-ViT-40M-32-Text-19M-LAION400M, Copyright (c) Microsoft Corporation, MIT-Lizenz
+- `src/ki`: Erkennung in JavaScript, mit einem kleinen WebAssembly-Teil für mehr Tempo
+- `public/ki`: das Modell SigLIP 2 base patch16-256, Copyright Google, Apache-Lizenz 2.0, verkleinert und um zwei selbst gelernte Schichten ergänzt
 
 ## Vor einem echten Einsatz
 
