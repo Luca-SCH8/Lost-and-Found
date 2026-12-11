@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "avh-lost-found",
+    "packageManager": "npm",
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "react",
+    "componentName": "Fundbuero",
+    "componentDescription": "Digitales Fundbuero",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "26.15.0",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "avh-lost-found",
+    "libraryId": "1debe417-a059-45f7-90f7-3a02b71f6b0a",
+    "environment": "spo",
+    "solutionShortDescription": "avh-lost-found description",
+    "skipFeatureDeployment": true
+  }
+}
