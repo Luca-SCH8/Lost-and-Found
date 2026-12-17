@@ -1,5 +1,6 @@
+import { suche } from './suche'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { KATEGORIEN, FARBEN, ORTE, datum, heute, istAktiv, normal, seit, sortiert, tageHer } from './kern'
+import { KATEGORIEN, FARBEN, ORTE, datum, heute, istAktiv, seit, sortiert, tageHer } from './kern'
 import { finde, fundAnlegen, setzeStatus } from './speicher'
 import { Auswahl, Fach, Feld, Icon, Kopf, Leer, Meldung, Status, Zettel, nachOben, useAktion, useDaten } from './bausteine'
 import { buch, schule } from './bilder'
@@ -15,20 +16,23 @@ export function Fundstuecke() {
   const feld = (k) => ({ value: f[k], onChange: (e) => setze({ ...f, [k]: e.target.value }) })
   const alle = useMemo(() => sortiert(db.items.filter(istAktiv)), [db.items])
   const liste = useMemo(() => {
-    const worte = f.suche.split(/\s+/).map(normal).filter(Boolean)
-    return alle.filter((i) => {
+    const passend = alle.filter((i) => {
       if ((f.kategorie && i.category !== f.kategorie) || (f.farbe && i.color !== f.farbe) || (f.ort && i.foundLocation !== f.ort)) return false
       if (f.tage && tageHer(i.foundDate) > Number(f.tage)) return false
-      const text = normal([i.title, i.category, i.color, i.foundLocation, i.description, i.number].join(' '))
-      return worte.every((w) => text.includes(w))
+      return true
     })
+    return suche(passend, f.suche)
   }, [alle, f])
+  const [offen, setOffen] = useState(false)
+  const [info, setInfo] = useState(false)
+  const anzahl = [f.kategorie, f.farbe, f.ort, f.tage].filter(Boolean).length
   const gefiltert = Object.values(f).some(Boolean)
 
   return (
     <>
       <img className="buehne-bild" src={schule} alt="Schulhof und Gebäude des Alexander-von-Humboldt-Gymnasiums mit bunten Fassadenpaneelen" />
-      <div className="schnell">
+      <button className="mobil info" aria-expanded={info} aria-controls="links" onClick={() => setInfo(!info)}>Infos &amp; Abholzeiten</button>
+      <div id="links" className="schnell">
         {alle[0] && <a className="streifen f-salbei" href={`#fund-${alle[0].id}`}><strong>Zuletzt gefunden</strong><span>{alle[0].title}, {seit(alle[0].foundDate)}</span></a>}
         <a className="streifen f-mint" href="https://avh-gymnasium.de/wp/kontakte/"><strong>Abholung im Sekretariat</strong><span>Mo bis Do 7.30 bis 10.00 und 11.00 bis 15.30 Uhr<br />Fr 7.30 bis 10.00 und 11.00 bis 13.30 Uhr</span></a>
       </div>
@@ -37,9 +41,12 @@ export function Fundstuecke() {
           <h1>Aktuelle Fundstücke</h1>
           <div className="suche">
             <Icon name="suche" />
-            <input id="suche" type="search" placeholder="Blaue Trinkflasche, Mensa, Fundnummer" aria-label="Fundstücke durchsuchen" {...feld('suche')} />
+            <input id="suche" type="search" placeholder="Flasche, Ort oder Fundnummer" aria-label="Fundstücke durchsuchen" {...feld('suche')} />
           </div>
-          <div className="filter">
+          <button className="mobil" aria-expanded={offen} aria-controls="filter" onClick={() => setOffen(!offen)}>
+            Filter{anzahl > 0 && ' (' + anzahl + ')'}
+          </button>
+          <div className="filter" id="filter">
             <Auswahl aria-label="Kategorie" leer="Alle Kategorien" werte={KATEGORIEN} {...feld('kategorie')} />
             <Auswahl aria-label="Farbe" leer="Alle Farben" werte={FARBEN} {...feld('farbe')} />
             <Auswahl aria-label="Fundort" leer="Alle Fundorte" werte={ORTE} {...feld('ort')} />
@@ -49,8 +56,8 @@ export function Fundstuecke() {
           </div>
         {gefiltert && (
           <div className="ergebnis">
-            <span>{liste.length} von {alle.length} Fundstücken</span>
-            <button className="textlink" onClick={() => setze(OHNE_FILTER)}>Filter zurücksetzen</button>
+            <span role="status">{liste.length} von {alle.length} Fundstücken</span>
+            <button className="textlink" onClick={() => setze(OHNE_FILTER)}>Zurücksetzen</button>
           </div>
         )}
         {liste.length === 0
