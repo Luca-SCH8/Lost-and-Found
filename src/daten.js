@@ -54,7 +54,7 @@ function ort(verloren, gefunden) {
 export const normal = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]/g, '')
 
 // Levenshtein-Abstand: Wie viele Buchstaben muss man ändern? Fängt Tippfehler ab.
-function abstand(a, b) {
+export function abstand(a, b) {
   const z = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
     let vorher = z[0]
