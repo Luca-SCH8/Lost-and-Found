@@ -2,6 +2,12 @@
 
 Fundbüro-Seite fürs Intranet (SharePoint Online, SharePoint Framework 1.24.2). Hausmeister und Sekretariat tragen Funde mit Foto ein, alle anderen können sie nur ansehen. Die Anmeldung läuft über das Schulkonto.
 
+## Installation für die Schul-IT
+
+[Installationspaket 3.2.0.0 herunterladen](https://github.com/Luca-SCH8/Lost-and-Found/raw/refs/heads/sharepoint/IT/avh-lost-found.sppkg) · [SHA-256 prüfen](IT/SHA256SUMS)
+
+Dieser Branch enthält das SharePoint-Webpart mit mobiler Ansicht und fehlertoleranter Suche. Die [öffentliche Demo](https://luca-sch8.github.io/Lost-and-Found/) läuft unabhängig davon mit lokalen Testdaten. Für die Installation ist kein eigener Build erforderlich.
+
 ## Einrichten (Schul-IT, etwa 10 Minuten)
 
 1. `avh-lost-found.sppkg` in den App-Katalog hochladen und aktivieren.
@@ -48,6 +54,6 @@ Schülerdaten werden nicht gespeichert. SharePoint merkt sich wie bei jeder List
 
 Die Dinge, die erkannt werden, stehen in `ki-bauen/woerter.mjs`, das Gelernte dazu in `ki-bauen/gelernt.json`. `ki-bauen/bauen.mjs` packt daraus die Dateien für die Seite.
 
-Für ein Update die Versionsnummer in `package.json` und `config/package-solution.json` (zweimal) erhöhen. Die Abholzeiten stehen in `src/webparts/fundbuero/app/seiten.jsx`.
+Für ein Update die Versionsnummer in `package.json` und `config/package-solution.json` (zweimal) erhöhen. Nach dem Build das geprüfte Paket in `IT/` ersetzen und dort mit `sha256sum avh-lost-found.sppkg > SHA256SUMS` die Prüfsumme aktualisieren. Die Abholzeiten stehen in `src/webparts/fundbuero/app/seiten.jsx`.
 
 Beispielbilder: Wikimedia Commons, CC0 oder gemeinfrei, Nachweise im README der Demo-Version. Schrift: Open Sans, SIL Open Font License 1.1.
