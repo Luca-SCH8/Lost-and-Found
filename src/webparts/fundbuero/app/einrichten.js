@@ -5,8 +5,9 @@
 // Besitzer der Website: alles
 
 export const LISTE = 'Fundbuero-Fundstuecke'
+export const PRIVAT = 'Fundbuero-Pruefmerkmale'
 export const TEAM = 'Fundbuero Team'
-export const FERTIG = 'avh-lost-found:2' // steht nach vollständiger Einrichtung in der Beschreibung der Liste
+export const FERTIG = 'avh-lost-found:3' // steht nach vollständiger Einrichtung in der Beschreibung der Liste
 
 const FELDER = { Kategorie: 'Text', Farbe: 'Text', Fundort: 'Text', Funddatum: 'Text', Beschreibung: 'Note', Fundstatus: 'Text' }
 
@@ -26,26 +27,40 @@ export async function einrichten(sp) {
   }
   const LESEN = stufe(2), MITWIRKEN = stufe(3), VOLL = stufe(5)
 
-  const pfad = sp.liste(LISTE)
-  if (!await sp.vielleicht(`${pfad}?$select=Id`)) await sp.senden('lists', { Title: LISTE, BaseTemplate: 100, Description: '', EnableAttachments: true })
-  // Rechte zuerst, dann die Felder
-  const { HasUniqueRoleAssignments: eigene } = await sp.lesen(`${pfad}?$select=HasUniqueRoleAssignments`)
-  if (!eigene) await sp.senden(`${pfad}/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)`)
-  const gib = (wer, was) => sp.senden(`${pfad}/roleassignments/addroleassignment(principalid=${wer},roledefid=${was})`)
-  await gib(besitzer.Id, VOLL)
-  await gib(team.Id, MITWIRKEN)
-  for (const g of leser) await gib(g.Id, LESEN)
+  async function vorbereiten(name, felderSchema, oeffentlich) {
+    const pfad = sp.liste(name)
+    if (!await sp.vielleicht(`${pfad}?$select=Id`)) await sp.senden('lists', { Title: name, BaseTemplate: 100, Description: '', EnableAttachments: oeffentlich, NoCrawl: !oeffentlich })
+    // Rechte zuerst, dann die Felder
+    const { HasUniqueRoleAssignments: eigene } = await sp.lesen(`${pfad}?$select=HasUniqueRoleAssignments`)
+    if (!eigene) await sp.senden(`${pfad}/breakroleinheritance(copyRoleAssignments=false,clearSubscopes=true)`)
+    const gib = (wer, was) => sp.senden(`${pfad}/roleassignments/addroleassignment(principalid=${wer},roledefid=${was})`)
+    await gib(besitzer.Id, VOLL)
+    await gib(team.Id, MITWIRKEN)
+    if (oeffentlich) for (const g of leser) await gib(g.Id, LESEN)
 
-  const felder = new Set((await sp.lesen(`${pfad}/fields?$select=InternalName`)).value.map((f) => f.InternalName))
-  for (const [name, typ] of Object.entries(FELDER)) {
-    if (felder.has(name)) continue
-    const extra = typ === 'Note' ? ' NumLines="6" RichText="FALSE"' : ''
-    await sp.senden(`${pfad}/fields/createfieldasxml`, { parameters: { SchemaXml: `<Field Type="${typ}" Name="${name}" StaticName="${name}" DisplayName="${name}"${extra} />`, Options: 8 } })
+    const felder = new Set((await sp.lesen(`${pfad}/fields?$select=InternalName`)).value.map((f) => f.InternalName))
+    for (const [name, typ] of Object.entries(felderSchema)) {
+      if (felder.has(name)) continue
+      const extra = typ === 'Note' ? ' NumLines="6" RichText="FALSE"' : ''
+      await sp.senden(`${pfad}/fields/createfieldasxml`, { parameters: { SchemaXml: `<Field Type="${typ}" Name="${name}" StaticName="${name}" DisplayName="${name}"${extra} />`, Options: 8 } })
+    }
+    // Nicht darauf vertrauen, dass es geklappt hat: nachlesen
+    if (!(await sp.lesen(`${pfad}?$select=HasUniqueRoleAssignments`)).HasUniqueRoleAssignments) throw Error('Die Rechte der Liste ließen sich nicht setzen. Bitte das Fundbüro so nicht benutzen.')
+
+    // SharePoint gibt der anlegenden Person Vollzugriff auf die Liste. Sie behält ihn nur über die Besitzergruppe.
+    try { await sp.senden(`${pfad}/roleassignments/getbyprincipalid(${ich.Id})`, undefined, { 'X-HTTP-Method': 'DELETE' }) } catch (e) { if (e.status !== 404) throw e }
+    if (!oeffentlich) {
+      const rechte = await sp.lesen(`${pfad}/roleassignments?$select=PrincipalId`)
+      if (rechte.value.some(r => ![team.Id, besitzer.Id].includes(r.PrincipalId))) {
+        throw Error('Die Prüfliste hat zusätzliche Berechtigungen. Bitte durch die Schul-IT prüfen lassen.')
+      }
+    }
+    await sp.aendern(pfad, { Description: FERTIG })
   }
-  // Nicht darauf vertrauen, dass es geklappt hat: nachlesen
-  if (!(await sp.lesen(`${pfad}?$select=HasUniqueRoleAssignments`)).HasUniqueRoleAssignments) throw Error('Die Rechte der Liste ließen sich nicht setzen. Bitte das Fundbüro so nicht benutzen.')
-  await sp.aendern(pfad, { Description: FERTIG })
-  // SharePoint gibt der anlegenden Person Vollzugriff auf die Liste. Sie behält ihn nur über die Besitzergruppe.
-  try { await sp.senden(`${pfad}/roleassignments/getbyprincipalid(${ich.Id})`, undefined, { 'X-HTTP-Method': 'DELETE' }) } catch (e) { if (e.status !== 404) throw e }
+  await vorbereiten(PRIVAT, { Merkmal: 'Note' }, false)
+  const alt = await sp.vielleicht(`${sp.liste(LISTE)}?$select=Description,HasUniqueRoleAssignments`)
+  if (alt?.Description === "avh-lost-found:2" && alt.HasUniqueRoleAssignments) {
+    await sp.aendern(sp.liste(LISTE), { Description: FERTIG })
+  } else await vorbereiten(LISTE, FELDER, true)
   return team.Id
 }

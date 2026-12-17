@@ -24,7 +24,7 @@ function Einrichten({ darf, basis, neuStarten }) {
   )
   return (
     <>
-      <Kopf titel="Fundbüro einrichten">Das legt auf dieser Website eine Liste und die Gruppe „{TEAM}“ an und setzt die Rechte</Kopf>
+      <Kopf titel="Fundbüro einrichten">Das legt auf dieser Website eine Fundliste, eine geschützte Prüfliste und die Gruppe „{TEAM}“ an und setzt die Rechte</Kopf>
       <div className="inhalt">
         {fehler && <Meldung art="fehler">{fehler} Du kannst die Einrichtung einfach noch einmal starten.</Meldung>}
         <div className="aktionen"><button className="knopf haupt gross" disabled={laeuft} onClick={() => los(async () => setGruppe(await jetztEinrichten()))}>{laeuft ? 'Wird eingerichtet' : 'Jetzt einrichten'}</button></div>

@@ -35,12 +35,12 @@ export function Verwaltung() {
             <thead><tr><th>Gegenstand</th><th>Fundort</th><th>Gefunden</th><th>Status</th><th><span className="unsichtbar">Aktionen</span></th></tr></thead>
             <tbody>{liste.map((i) => (
               <tr key={i.id}>
-                <td><div className="gegenstand"><Fach item={i} klein /><div><a href={`#fund-${i.id}`}>{i.title}</a><span className="leise">{i.number}</span></div></div></td>
+                <td><div className="gegenstand"><Fach item={i} klein beispiel /><div><a href={`#fund-${i.id}`}>{i.title}</a><span className="leise">{i.number}</span></div></div></td>
                 <td data-l="Fundort">{i.foundLocation || '–'}</td><td data-l="Gefunden" className="zahl">{datum(i.foundDate)}</td><td data-l="Status"><Status status={i.status} /></td>
                 <td className="zeilenaktionen">{loeschen === i.id
                   ? <span className="sicher">Löschen? <button className="knopf klein gefahr" disabled={laeuft} onClick={() => los(async () => { await fundLoeschen(i.id); setLoeschen(null) })}>Ja</button><button className="knopf klein" onClick={() => setLoeschen(null)}>Nein</button></span>
                   : <>
-                    {istAktiv(i) && <button className="knopf klein" disabled={laeuft} onClick={() => los(() => setzeStatus(i.id, 'abgeholt'))}>Abgeholt</button>}
+                    {istAktiv(i) && <a className="knopf klein" href={`#fund-${i.id}`}>Eigentum prüfen</a>}
                     {i.status === 'abgeholt' && <button className="knopf klein" disabled={laeuft} onClick={() => los(() => setzeStatus(i.id, 'verfuegbar'))}>Wieder anzeigen</button>}
                     <IconKnopf name="stift" text="Bearbeiten" onClick={() => { setBearbeiten(i); nachOben() }} />
                     <IconKnopf name="muell" text="Löschen" onClick={() => setLoeschen(i.id)} />

@@ -1,6 +1,6 @@
 // Fundstücke aus der SharePoint-Liste.
 // Die Rechte prüft SharePoint. "team" hier entscheidet nur, was angezeigt wird.
-import { FERTIG, LISTE, einrichten } from './einrichten'
+import { FERTIG, LISTE, PRIVAT, einrichten } from './einrichten'
 import { verbinde } from './sp'
 
 const LEER = { zustand: 'laedt', fehler: '', team: false, darfEinrichten: false, items: [] }
@@ -39,6 +39,14 @@ export async function laden() {
       description: z.Beschreibung ?? '', photo: anhang?.ServerRelativeUrl ?? null, status: z.Fundstatus || 'entwurf',
     }
   })
+  if (db.team) {
+    const privat = new Map((await sp.alle(PRIVAT, '$select=Id,Title,Merkmal')).map(z => [z.Title, z]))
+    for (const item of items) {
+      const z = privat.get(String(item.id))
+      item.geheim = z?.Merkmal || ''
+      item.pruefId = z?.Id
+    }
+  }
   geladenUm = Date.now()
   setze({ zustand: 'bereit', fehler: '', items })
 }
@@ -56,8 +64,16 @@ async function fotoSpeichern(id, foto) {
   for (const a of alte) await sp.anhangLoeschen(LISTE, id, a.FileName)
 }
 
+async function merkmalSpeichern(id, daten, alt) {
+  const Merkmal = daten.geheim?.trim()
+  if (!Merkmal) throw Error('Bitte ein geheimes Merkmal angeben.')
+  if (alt?.pruefId) await sp.setze(PRIVAT, alt.pruefId, { Merkmal })
+  else await sp.neu(PRIVAT, { Title: String(id), Merkmal })
+}
+
 // photo: null = keins, { blob, url } = neu aufgenommen, Text = schon gespeichert
 export async function fundAnlegen(daten) {
+  if (!daten.geheim?.trim()) throw Error('Bitte ein geheimes Merkmal angeben.')
   // Erst als "entwurf" anlegen. Für alle sichtbar wird der Fund, wenn das Foto sicher gespeichert ist.
   const z = await sp.neu(LISTE, { ...felder(daten), Fundstatus: 'entwurf' })
   if (daten.photo) {
@@ -66,21 +82,27 @@ export async function fundAnlegen(daten) {
       throw Error(`Das Foto ließ sich nicht hochladen. Bitte noch einmal speichern. (${e.message})`)
     }
   }
+  await merkmalSpeichern(z.Id, daten)
   await sp.setze(LISTE, z.Id, { Fundstatus: 'verfuegbar' })
   await laden()
   return finde(z.Id)
 }
 export async function fundAendern(id, daten) {
+  if (!daten.geheim?.trim()) throw Error('Bitte ein geheimes Merkmal angeben.')
   const alt = finde(id)
+  await merkmalSpeichern(id, daten, alt)
   if (daten.photo === null ? alt?.photo : daten.photo.blob) await fotoSpeichern(id, daten.photo)
   await sp.setze(LISTE, id, { ...felder(daten), ...(alt?.status === 'entwurf' ? { Fundstatus: 'verfuegbar' } : {}) })
   await laden()
 }
-export async function setzeStatus(id, status) {
+export async function setzeStatus(id, status, geprueft) {
+  if (status === 'abgeholt' && (!db.team || !geprueft)) throw Error('Bitte zuerst das Eigentum prüfen.')
   await sp.setze(LISTE, id, { Fundstatus: status })
   await laden()
 }
 export async function fundLoeschen(id) {
+  const privat = finde(id)?.pruefId
   await sp.papierkorb(LISTE, id)
+  if (privat) await sp.papierkorb(PRIVAT, privat)
   await laden()
 }

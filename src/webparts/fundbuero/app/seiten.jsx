@@ -78,7 +78,7 @@ export function Fundstuecke() {
 
 const Karte = ({ item }) => (
   <a className="karte" href={`#fund-${item.id}`}>
-    <Fach item={item} />
+    <Fach item={item} beispiel />
     <div>
       <h3>{item.title}</h3>
       <p className="meta">{item.number} | {item.foundLocation && `${item.foundLocation}, `}{seit(item.foundDate)}</p>
@@ -90,6 +90,7 @@ const Karte = ({ item }) => (
 export function Detail({ id }) {
   const { team } = useDaten()
   const { laeuft, fehler, los } = useAktion()
+  const [geprueft, bestaetigen] = useState(false)
   const item = finde(id)
   if (!item || (!team && !istAktiv(item))) return <div className="inhalt"><Leer titel="Dieses Fundstück ist nicht mehr da"><p>Es wurde abgeholt oder gelöscht</p><a className="knopf haupt" href="#fundstuecke">Zu den Fundstücken</a></Leer></div>
   return (
@@ -109,7 +110,13 @@ export function Detail({ id }) {
             {!istAktiv(item) && <div><dt>Status</dt><dd><Status status={item.status} /></dd></div>}
           </dl>
           {istAktiv(item) && <div className="abholen"><h2>Gehört das dir?</h2><p>Geh mit der Nummer <strong>{item.number}</strong> ins Sekretariat und beschreibe, woran man deine Sache erkennt.</p></div>}
-          {team && istAktiv(item) && <div className="aktionen"><button className="knopf haupt" disabled={laeuft} onClick={() => los(() => setzeStatus(item.id, 'abgeholt'))}>Wurde abgeholt</button></div>}
+          {team && istAktiv(item) && <section className="pruefung">
+            <h2>Eigentumsprüfung</h2>
+            <p>Erst beschreiben lassen, dann abgleichen. Das Merkmal bitte nicht verraten.</p>
+            <details><summary>Vertrauliches Merkmal anzeigen</summary><p>{item.geheim || 'Kein Merkmal hinterlegt. Bitte einen anderen Nachweis prüfen.'}</p></details>
+            <label><input type="checkbox" checked={geprueft} onChange={e => bestaetigen(e.target.checked)} />Eigentum anhand des Merkmals oder eines anderen Nachweises überprüft</label>
+            <button className="knopf haupt" disabled={laeuft || !geprueft} onClick={() => los(() => setzeStatus(item.id, 'abgeholt', geprueft))}>Übergabe bestätigen</button>
+          </section>}
           {fehler && <Meldung art="fehler">{fehler}</Meldung>}
         </div>
       </div>
@@ -186,7 +193,7 @@ function useErkennung(d, setD) {
 
 // Nur die Bezeichnung ist Pflicht, damit das Eintragen am Handy schnell geht.
 export function FundFormular({ start, knopf, onSpeichern, onAbbruch }) {
-  const [d, setD] = useState({ title: '', category: '', color: '', foundLocation: '', foundDate: heute(), description: '', photo: null, ...start })
+  const [d, setD] = useState({ title: '', category: '', color: '', foundLocation: '', foundDate: heute(), description: '', geheim: '', photo: null, ...start })
   const { laeuft, fehler, los } = useAktion()
   const { ki, foto, waehle, getippt } = useErkennung(d, setD)
   const feld = (k) => ({ value: d[k], onChange: (e) => { const wert = e.target.value; setD((alt) => ({ ...alt, [k]: wert })); getippt(k, wert) } })
@@ -208,6 +215,7 @@ export function FundFormular({ start, knopf, onSpeichern, onAbbruch }) {
           <Feld label="Kategorie"><Auswahl id="f-kat" leer="Keine Angabe" werte={KATEGORIEN} {...feld('category')} /></Feld>
           <Feld label="Farbe"><Auswahl id="f-farbe" leer="Keine Angabe" werte={FARBEN} {...feld('color')} /></Feld>
           <Feld breit label="Funddatum"><input id="f-datum" type="date" required max={heute()} {...feld('foundDate')} /></Feld>
+          <Feld breit label="Geheimes Erkennungsmerkmal" hinweis="Nur für Fundbüro-Team und Websitebesitzer. Wähle etwas, das weder im Foto noch in der Beschreibung sichtbar ist."><textarea required id="f-geheim" rows={2} {...feld('geheim')} /></Feld>
           <Feld breit label="Beschreibung" hinweis="Für alle sichtbar. Verrate hier keine Erkennungsmerkmale"><textarea id="f-text" rows={2} {...feld('description')} /></Feld>
         </div>
       </details>

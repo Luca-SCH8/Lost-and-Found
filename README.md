@@ -4,7 +4,7 @@ Fundbüro-Seite fürs Intranet (SharePoint Online, SharePoint Framework 1.24.2).
 
 ## Installation für die Schul-IT
 
-[Installationspaket 3.2.0.0 herunterladen](https://github.com/Luca-SCH8/Lost-and-Found/raw/refs/heads/sharepoint/IT/avh-lost-found.sppkg) · [SHA-256 prüfen](IT/SHA256SUMS)
+[Installationspaket 4.0.0.0 herunterladen](https://github.com/Luca-SCH8/Lost-and-Found/raw/refs/heads/sharepoint/IT/avh-lost-found.sppkg) · [SHA-256 prüfen](IT/SHA256SUMS)
 
 Dieser Branch enthält das SharePoint-Webpart mit mobiler Ansicht und fehlertoleranter Suche. Die [öffentliche Demo](https://luca-sch8.github.io/Lost-and-Found/) läuft unabhängig davon mit lokalen Testdaten. Für die Installation ist kein eigener Build erforderlich.
 
@@ -16,7 +16,13 @@ Dieser Branch enthält das SharePoint-Webpart mit mobiler Ansicht und fehlertole
 4. Die Seite als Besitzer der Website öffnen, **Jetzt einrichten** anklicken und danach Hausmeister und Sekretariat in die Gruppe `Fundbuero Team` eintragen.
 5. Allen Schulkonten Leserechte auf der Website geben, zum Beispiel "Jeder, außer externen Benutzern" in der Gruppe der Besucher.
 
-Das Paket fordert keine API-Berechtigungen an und schickt keine Daten an andere Dienste. Die Einrichtung legt nur die Liste `Fundbuero-Fundstuecke` und die Gruppe `Fundbuero Team` an.
+Das Paket fordert keine API-Berechtigungen an und schickt keine Daten an andere Dienste. Die Einrichtung legt die Fundliste `Fundbuero-Fundstuecke`, die geschützte Liste `Fundbuero-Pruefmerkmale` und die Gruppe `Fundbuero Team` an.
+
+## Update auf 4.0 und Eigentumsprüfung
+
+Das Paket im App-Katalog ersetzen, die App auf der Website aktualisieren und als Besitzer einmal **Jetzt einrichten** ausführen. Bestehende Funde bleiben erhalten. Anschließend mit einem echten Besucherkonto prüfen, dass auch der direkte Zugriff auf die Prüfliste verweigert wird. Nur das Fundbüro-Team und die Besitzergruppe sollen Zugriff haben. Gruppenmitgliedschaften kontrollieren.
+
+Übersichten zeigen Beispielbilder. Originalfotos sind in der Detailansicht und als Anhang der Fundliste sichtbar. Für neue Funde ein Merkmal wählen, das weder im Bild noch im öffentlichen Text vorkommt. Keine Namen oder Zugangsdaten eintragen. Das Team lässt den Gegenstand beschreiben, vergleicht die Angaben und bestätigt die Übergabe. Für Altfunde ohne Merkmal einen anderen Nachweis prüfen. Die Bestätigung ist eine Bedienhilfe im Webpart. Personen mit direkten Schreibrechten können den Status in SharePoint selbst ändern.
 
 ## Automatische Bilderkennung
 
