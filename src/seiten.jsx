@@ -78,7 +78,7 @@ export function Fundstuecke() {
 
 const Karte = ({ item }) => (
   <a className="karte" href={`#fund-${item.id}`}>
-    <Fach item={item} />
+    <Fach item={item} beispiel />
     <div>
       <h3>{item.title}</h3>
       <p className="meta">{item.number} | {item.foundLocation}, {seit(item.foundDate)}</p>
@@ -164,7 +164,7 @@ export function Verlust() {
           const aehnlich = MERKMALE.filter(([k]) => breakdown[k] > 0 && breakdown[k] < GEWICHT[k]).map(([, l]) => l)
           return (
             <li key={item.id}><a className="treffer" href={`#fund-${item.id}`}>
-              <Fach item={item} klein />
+              <Fach item={item} klein beispiel />
               <div><h3>{item.title}</h3><p>{item.foundLocation}, {seit(item.foundDate)}</p><p className="leise">{gleich.length > 0 && `Gleich: ${gleich.join(', ')}`}{gleich.length > 0 && aehnlich.length > 0 && '. '}{aehnlich.length > 0 && `Ähnlich: ${aehnlich.join(', ')}`}</p></div>
               <strong className="prozent">{score} %</strong>
             </a></li>
@@ -304,7 +304,7 @@ export function FundFormular({ start, geheimStart = '', knopf, onSpeichern, onAb
         <datalist id="lagerorte">{LAGERORTE.map((l) => <option key={l} value={l} />)}</datalist>
       </div></Abschnitt>
       <Abschnitt titel="Nur für das Sekretariat" farbe="gelb">
-          <Feld label={<><Icon name="schloss" /> Geheime Erkennungsmerkmale</>} hinweis="Gravur, Größe, Aufkleber, Schäden oder Inhalt"><textarea id="f-geheim" rows={3} value={geheim} onChange={(e) => setGeheim(e.target.value)} /></Feld>
+          <Feld label={<><Icon name="schloss" /> Geheime Erkennungsmerkmale</>} hinweis="Nur Testdaten verwenden. Wähle ein Merkmal, das auf dem Foto und in der Beschreibung fehlt."><textarea id="f-geheim" required rows={3} value={geheim} onChange={(e) => setGeheim(e.target.value)} /></Feld>
       {fehler && <Meldung art="fehler">{fehler}</Meldung>}
       <div className="aktionen"><button className="knopf haupt gross">{knopf}</button>{onAbbruch && <button type="button" className="knopf gross" onClick={onAbbruch}>Abbrechen</button>}</div>
       </Abschnitt>

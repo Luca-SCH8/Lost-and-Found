@@ -174,6 +174,7 @@ export const sortiert = (items) => [...items].sort((a, b) => b.foundDate.localeC
 export const merkmale = (id) => db.verification.find((v) => v.itemId === id)?.details ?? ''
 
 export function fundAnlegen(rolle, daten, geheim) {
+  if (!geheim.trim()) throw Error('Bitte ein geheimes Merkmal angeben.')
   darf(rolle, 'lehrer', 'sekretariat')
   const jahr = daten.foundDate.slice(0, 4) || String(new Date().getFullYear())
   const n = (db.counter[jahr] ?? 0) + 1
@@ -182,6 +183,7 @@ export function fundAnlegen(rolle, daten, geheim) {
   return item
 }
 export function fundAendern(rolle, id, daten, geheim) {
+  if (!geheim.trim()) throw Error('Bitte ein geheimes Merkmal angeben.')
   darf(rolle, 'sekretariat')
   const item = finde(id)
   if (!item) throw Error('Fundstück nicht gefunden.')
@@ -195,7 +197,8 @@ export function fundLoeschen(rolle, id) {
   const ohne = (liste) => liste.filter((x) => x.itemId !== id)
   sichern({ ...db, items: db.items.filter((i) => i.id !== id), verification: ohne(db.verification), claims: ohne(db.claims), log: [eintrag(rolle, `Fundstück ${item.number} gelöscht`), ...db.log] })
 }
-export function zurueckgeben(rolle, id) {
+export function zurueckgeben(rolle, id, geprueft) {
+  if (!geprueft) throw Error('Bitte zuerst das Eigentum prüfen.')
   darf(rolle, 'sekretariat')
   const item = finde(id)
   if (!item) return
@@ -205,7 +208,7 @@ export function zurueckgeben(rolle, id) {
     if (c.status === 'offen') return { ...c, status: 'abgelehnt', decisionNote: 'Gegenstand wurde an eine andere Person übergeben.', decidedAt: jetzt() }
     return c
   })
-  sichern({ ...db, items: mitStatus(id, 'zurueckgegeben'), claims, log: [eintrag(rolle, `Fundstück ${item.number} als zurückgegeben markiert`, id), ...db.log] })
+  sichern({ ...db, items: mitStatus(id, 'zurueckgegeben'), claims, log: [eintrag(rolle, `Fundstück ${item.number} nach Eigentumsprüfung zurückgegeben`, id), ...db.log] })
 }
 export function archivieren(rolle, id) {
   darf(rolle, 'sekretariat')
@@ -229,7 +232,8 @@ export function abholungBeantragen(daten) {
   const claim = { ...daten, id: neueId(), status: 'offen', decisionNote: '', createdAt: jetzt(), decidedAt: null }
   sichern({ ...db, claims: [claim, ...db.claims], items: mitStatus(item.id, 'angefragt'), log: [eintrag('schueler', `Abholanfrage für ${item.number} eingegangen`, item.id), ...db.log] })
 }
-export function entscheiden(rolle, id, ja, notiz) {
+export function entscheiden(rolle, id, ja, notiz, geprueft) {
+  if (ja && !geprueft) throw Error('Bitte zuerst das Eigentum prüfen.')
   darf(rolle, 'sekretariat')
   const claim = db.claims.find((c) => c.id === id)
   if (!claim) return

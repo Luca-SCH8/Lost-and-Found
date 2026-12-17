@@ -38,6 +38,7 @@ function Anfrage({ claim: c, item }) {
   const { rolle } = useRolle()
   const [notiz, setNotiz] = useState('')
   const geheim = merkmale(item.id)
+  const [geprueft, bestaetigen] = useState(false)
   return (
     <article className="block">
       <div className="anfrage-kopf">
@@ -50,14 +51,15 @@ function Anfrage({ claim: c, item }) {
         <div className="geheim"><h4><Icon name="schloss" /> Hinterlegte Merkmale</h4><p>{geheim || 'Keine Merkmale hinterlegt'}</p></div>
       </div>
       <p className="leise">Kontakt: {c.contact || 'nicht angegeben'}. Eingegangen am {zeitpunkt(c.createdAt)}{c.decisionNote && `. Notiz: ${c.decisionNote}`}</p>
+      {c.status === 'offen' && <div className="pruefung"><label><input type="checkbox" checked={geprueft} onChange={e => bestaetigen(e.target.checked)} />Ich habe die Angaben mit einem geheimen Merkmal oder einem anderen Nachweis abgeglichen.</label></div>}
       {c.status === 'offen' && (
         <div className="entscheidung">
           <input aria-label="Notiz zur Entscheidung" placeholder="Notiz, zum Beispiel ein Ablehnungsgrund" value={notiz} onChange={(e) => setNotiz(e.target.value)} />
-          <button className="knopf haupt" onClick={() => entscheiden(rolle, c.id, true, notiz)}>Genehmigen</button>
+          <button className="knopf haupt" disabled={!geprueft} onClick={() => entscheiden(rolle, c.id, true, notiz, geprueft)}>Genehmigen</button>
           <button className="knopf" onClick={() => entscheiden(rolle, c.id, false, notiz)}>Ablehnen</button>
         </div>
       )}
-      {c.status === 'genehmigt' && item.status !== 'zurueckgegeben' && <div className="aktionen"><button className="knopf haupt" onClick={() => zurueckgeben(rolle, item.id)}>Als übergeben markieren</button></div>}
+      {c.status === 'genehmigt' && item.status !== 'zurueckgegeben' && <div className="aktionen"><button className="knopf haupt" onClick={() => uebergabe(rolle, item)}>Als übergeben markieren</button></div>}
     </article>
   )
 }
@@ -94,13 +96,13 @@ function Bestand({ items }) {
           <thead><tr><th>Gegenstand</th><th>Fundort</th><th>Gefunden</th><th>Liegt hier</th><th>Status</th><th><span className="unsichtbar">Aktionen</span></th></tr></thead>
           <tbody>{liste.map((i) => (
             <tr key={i.id}>
-              <td><div className="gegenstand"><Fach item={i} klein /><div><a href={`#fund-${i.id}`}>{i.title}</a><span className="leise">{i.number}</span></div></div></td>
+              <td><div className="gegenstand"><Fach item={i} klein beispiel /><div><a href={`#fund-${i.id}`}>{i.title}</a><span className="leise">{i.number}</span></div></div></td>
               <td data-l="Fundort">{i.foundLocation}</td><td data-l="Gefunden" className="zahl">{datum(i.foundDate)}</td><td data-l="Liegt hier">{i.storageLocation}</td><td data-l="Status"><Status status={i.status} /></td>
               <td className="zeilenaktionen">{loeschen === i.id
                 ? <span className="sicher">Löschen? <button className="knopf klein gefahr" onClick={() => { fundLoeschen(rolle, i.id); setLoeschen(null) }}>Ja</button><button className="knopf klein" onClick={() => setLoeschen(null)}>Nein</button></span>
                 : <>
                   <IconKnopf name="stift" text="Bearbeiten" onClick={() => setBearbeiten(i)} />
-                  {istAktiv(i) && <><IconKnopf name="haken" text="Als zurückgegeben markieren" onClick={() => zurueckgeben(rolle, i.id)} /><IconKnopf name="archiv" text="Archivieren" onClick={() => archivieren(rolle, i.id)} /></>}
+                  {istAktiv(i) && <><IconKnopf name="haken" text="Als zurückgegeben markieren" onClick={() => uebergabe(rolle, i)} /><IconKnopf name="archiv" text="Archivieren" onClick={() => archivieren(rolle, i.id)} /></>}
                   <IconKnopf name="muell" text="Löschen" onClick={() => setLoeschen(i.id)} />
                 </>}</td>
             </tr>
@@ -153,4 +155,11 @@ function Statistik({ db }) {
       <p className="leise demo">{sicher ? <>Alle Einträge löschen und Beispieldaten laden? <button className="textlink" onClick={() => { zuruecksetzen(); setSicher(false) }}>Ja</button> <button className="textlink" onClick={() => setSicher(false)}>Nein</button></> : <button className="textlink" onClick={() => setSicher(true)}>Beispieldaten zurücksetzen</button>}</p></Abschnitt>
     </>
   )
+}
+
+function uebergabe(rolle, item) {
+  const merkmal = merkmale(item.id) || 'Kein Merkmal hinterlegt. Bitte einen anderen Nachweis verlangen.'
+  if (window.confirm(`Eigentumsprüfung für ${item.number}\n\n${merkmal}\n\nIst das Eigentum nachgewiesen und wurde der Gegenstand übergeben?`)) {
+    zurueckgeben(rolle, item.id, true)
+  }
 }

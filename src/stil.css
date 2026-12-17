@@ -107,6 +107,13 @@ select { appearance: none; padding-right: 36px; background: #fff url("data:image
 .detail .fach img { height: auto; max-height: 640px; }
 .fach-klein { width: 56px; flex: none; }
 .beispiel { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px; color: var(--tinte); font-size: 13px; background: #fff; }
+@media (max-width: 640px) {
+  .karte .beispiel { width: 100%; padding: 3px; font-size: 11px; display: block; overflow-wrap: anywhere; text-align: center; }
+  .karte .beispiel i { display: none; }
+}
+.pruefung { background: var(--flaeche); padding: 16px; margin: 16px 0; overflow-wrap: anywhere; }
+.pruefung label { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.pruefung input[type=checkbox] { width: 22px; height: 22px; flex: none; }
 .beispiel i { width: 14px; height: 14px; border: 1px solid var(--leise); }
 
 /* Der Zettel mit der Fundnummer */

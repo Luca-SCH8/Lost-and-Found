@@ -40,9 +40,9 @@ export const Icon = ({ name, size = 18 }) => (
 // Das Erkennungszeichen: Die Fundnummer hängt als Zettel am Gegenstand.
 export const Zettel = ({ nummer, gross }) => <span className={`zettel ${gross ? 'zettel-gross' : ''}`}>{nummer}</span>
 
-export const Fach = ({ item, klein, children }) => (
+export const Fach = ({ item, klein, beispiel, children }) => (
   <div className={`fach ${klein ? 'fach-klein' : ''}`}>
-    {item.photo ? <img src={item.photo} alt={item.title} loading="lazy" /> : <Beispielbild item={item} klein={klein} />}
+    {!beispiel && item.photo ? <img src={item.photo} alt={item.title} loading="lazy" /> : <Beispielbild item={item} klein={klein} />}
     {children}
   </div>
 )
