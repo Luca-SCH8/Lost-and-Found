@@ -1,6 +1,12 @@
 # AvH Lost & Found
 
-Digitales Fundbüro als Schulprojekt, gebaut mit React und Vite.
+[Demo öffnen](https://luca-sch8.github.io/Lost-and-Found/) · [SharePoint-Version für die Schul-IT](https://github.com/Luca-SCH8/Lost-and-Found/tree/sharepoint)
+
+Auf `main` testen wir neue Funktionen. GitHub Actions baut und veröffentlicht die Demo bei jedem Push auf diesen Branch. Der Rollenwechsel dient zum Ausprobieren. Die Daten bleiben im jeweiligen Browser. Bitte nur Testdaten verwenden.
+
+Die Schul-IT installiert das Paket aus `sharepoint`. Änderungen an der Demo werden separat ins SharePoint-Webpart übernommen und geprüft.
+
+## Lokal testen
 
     npm install      einmalig
     npm run dev      zum Entwickeln, Adresse steht im Terminal
